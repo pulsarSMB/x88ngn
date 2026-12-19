@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "ELITE — Commander’s Edition",
+  "short_name": "ELITE",
+  "description": "Играбельная Elite: торговля, полёт, бой, гиперпрыжки и стыковка на новом векторном движке. Клавиши и меню — из Acorn Electron Elite.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#02060b",
+  "theme_color": "#02060b",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
