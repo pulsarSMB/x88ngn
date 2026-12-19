@@ -87,6 +87,77 @@
   .flight-bar.show { display: flex; }
   .flight-bar .chip { padding: 5px 8px; font-size: 9px; background: rgba(3, 12, 18, .78); }
 
+  /* ── touch controls: detected automatically on coarse-pointer devices ── */
+  .touch-controls {
+    --tkey: clamp(34px, 6.2vmin, 44px);
+    position: fixed; inset: 0; z-index: 38; display: none; pointer-events: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .touch-controls.show { display: block; }
+  body.touch-ui .top-stats { display: none; }
+  body.touch-ui .flight-bar {
+    top: 64px; left: 8px; right: 8px; max-width: none; display: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; flex-wrap: nowrap;
+  }
+  body.touch-ui .flight-bar.show { display: grid; }
+  body.touch-ui .flight-bar .chip {
+    min-height: 30px; padding: 5px 2px; font-size: 8px; letter-spacing: .04em;
+    text-align: center; border-radius: 5px; background: rgba(3, 12, 18, .82);
+  }
+  .t-stick {
+    position: absolute; left: clamp(10px, 3vw, 28px); bottom: clamp(12px, 3vh, 28px);
+    width: clamp(104px, 21vmin, 150px); aspect-ratio: 1; border-radius: 50%;
+    pointer-events: auto; touch-action: none; cursor: grab;
+    background: radial-gradient(circle at 50% 50%, rgba(15,48,61,.58), rgba(2,10,15,.8) 72%);
+    border: 1px solid rgba(140,236,255,.34);
+    box-shadow: inset 0 0 0 10px rgba(140,236,255,.04), inset 0 0 0 11px rgba(140,236,255,.12), 0 0 28px rgba(0,0,0,.4);
+  }
+  .t-stick::before, .t-stick::after { content: ""; position: absolute; background: rgba(140,236,255,.16); pointer-events: none; }
+  .t-stick::before { left: 50%; top: 12%; bottom: 12%; width: 1px; }
+  .t-stick::after { top: 50%; left: 12%; right: 12%; height: 1px; }
+  .t-stick__knob {
+    position: absolute; left: 50%; top: 50%; width: 43%; aspect-ratio: 1; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 36% 30%, rgba(191,250,255,.62), rgba(46,129,151,.78) 55%, rgba(10,39,51,.92));
+    border: 1px solid rgba(170,247,255,.66); box-shadow: 0 0 18px rgba(140,236,255,.28); pointer-events: none;
+  }
+  .t-stick__hint { position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%); font-size: 8px; letter-spacing: .18em; color: rgba(180,235,246,.7); pointer-events: none; }
+  .t-deck {
+    position: absolute; right: clamp(8px, 2.5vw, 22px); bottom: clamp(10px, 2.6vh, 24px);
+    width: clamp(172px, 43vw, 226px); display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  }
+  .t-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .t-row--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .t-row--drive { grid-template-columns: 1fr 1.38fr 1fr; }
+  .t-key {
+    pointer-events: auto; touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none;
+    min-height: var(--tkey); padding: 3px 2px; border: 1px solid rgba(140,236,255,.28); border-radius: 8px;
+    background: rgba(4, 18, 26, .8); color: #d2e5e8; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px; font: inherit; line-height: 1.12; text-transform: uppercase;
+  }
+  .t-key b { font-size: clamp(8.5px, 1.7vmin, 11px); font-weight: 600; letter-spacing: .025em; color: var(--cyan-hot); }
+  .t-key span { font-size: 7px; letter-spacing: .04em; color: var(--muted); }
+  .t-key.is-down, .t-key:active { background: rgba(140,236,255,.22); border-color: var(--cyan); }
+  .t-key--fire { border-color: rgba(255,192,97,.68); border-radius: 20px; background: rgba(56,35,11,.56); }
+  .t-key--fire b { color: var(--amber-hot); font-size: 11px; letter-spacing: .08em; }
+  .t-key--fire span { color: rgba(255,225,165,.64); }
+  .t-key--warn { border-color: rgba(255,115,105,.42); }
+  .t-extra {
+    display: none; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px;
+    background: rgba(2, 8, 13, .9); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .touch-controls.extra-open .t-extra { display: grid; }
+  .t-resume {
+    display: none; position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
+    pointer-events: auto; touch-action: manipulation; padding: 16px 22px; border-radius: 12px;
+    border: 1px solid var(--amber); background: rgba(35, 24, 10, .94); color: var(--amber-hot);
+    font: 700 13px var(--mono); letter-spacing: .09em; text-transform: uppercase;
+  }
+  .touch-controls.paused .t-stick, .touch-controls.paused .t-deck { opacity: .2; }
+  .touch-controls.paused .t-key, .touch-controls.paused .t-stick { pointer-events: none; }
+  .touch-controls.paused .t-resume { display: block; }
+  .touch-flight #toast { bottom: auto; top: 28%; }
+
   /* ── title ─────────────────────────────────────────────── */
   #title { position: fixed; z-index: 25; inset: 54px 0 0 0; display: none; }
   body.title-mode #title { display: block; }
@@ -213,6 +284,15 @@
   .legend-dot.amber { background: var(--amber); }
   .legend-dot.green { background: var(--green); }
 
+
+  .chart-quick { margin-top: 10px; border-top: 1px solid var(--line-2); padding-top: 9px; }
+  .chart-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 5px; margin-top: 7px; }
+  .chart-pick { cursor: pointer; touch-action: manipulation; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-height: 34px; padding: 6px 9px; border: 1px solid var(--line); background: rgba(7,21,30,.8); color: var(--cyan-hot); font: 600 10px var(--mono); letter-spacing: .03em; text-align: left; }
+  .chart-pick b { color: var(--amber); font-weight: 500; white-space: nowrap; }
+  .chart-pick.sel { border-color: var(--amber); background: rgba(55,36,12,.7); }
+  .chart-quick-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chart-quick-actions .quick { min-height: 34px; padding: 7px 12px; }
+
   /* ── flight panels are drawn on #hud; DOM only for toast ── */
   #toast {
     position: fixed; left: 50%; bottom: 180px; transform: translateX(-50%); z-index: 45; pointer-events: none;
@@ -270,7 +350,8 @@
     .dock-meta { max-width: 45%; }
     .equip-list { columns: 1; }
     .help-cols { columns: 2; }
-    .title-wrap { justify-content: flex-start; padding-top: 9vh; }
+    .title-wrap { justify-content: flex-start; padding-top: 4vh; }
+    .title-version { display: none; }
   }
   @media (max-width: 640px) {
     .topbar { padding: 0 12px; }
@@ -280,14 +361,26 @@
     .dock-main { padding: 17px 17px 14px; }
     .dock-head::after { left: 17px; }
     .dock-meta { display: none; }
-    .menu-grid { display: flex; flex-wrap: nowrap; overflow-x: auto; }
-    .menu-btn { flex: 0 0 auto; }
+    .menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .menu-btn { min-height: 38px; padding: 4px 6px; font-size: 8.5px; }
     .footer-note { display: none; }
     .help-cols { columns: 1; }
     .status-name { font-size: 32px; }
+    .readout .label { min-width: 126px; font-size: 9px; letter-spacing: .07em; }
     .title-wrap { padding-left: 18px; padding-right: 18px; }
     .title h1 { font-size: 23vw; }
     .title-logo { font-size: 23vw; }
+    .touch-ui .quick, .touch-ui .btn { min-height: 34px; padding: 7px 10px; }
+    .touch-ui .btn { min-width: 100%; }
+    .touch-ui .chip { min-height: 32px; padding: 7px 8px; }
+  }
+  @media (max-height: 560px) {
+    body.touch-ui .t-stick { width: clamp(92px, 24vmin, 118px); bottom: 8px; }
+    body.touch-ui .t-key { min-height: 31px; padding-top: 2px; padding-bottom: 2px; }
+    body.touch-ui .t-key b { font-size: 8.5px; }
+    body.touch-ui .t-key--fire b { font-size: 10px; }
+    body.touch-ui .t-key span { font-size: 6.5px; }
+    body.touch-ui .t-deck { width: clamp(170px, 35vw, 198px); bottom: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .term .cursor { animation: none; }
@@ -310,6 +403,39 @@
 </header>
 
 <nav id="flightBar" class="flight-bar" aria-label="Быстрое управление в полёте"></nav>
+
+<div id="touchControls" class="touch-controls" aria-label="Сенсорное управление" aria-hidden="true">
+  <div id="tStick" class="t-stick" aria-label="Руль: влево-вправо крен, вверх-вниз тангаж">
+    <span id="tStickKnob" class="t-stick__knob"></span>
+    <span class="t-stick__hint">РУЛЬ</span>
+  </div>
+  <div class="t-deck">
+    <div id="tExtra" class="t-extra">
+      <button type="button" class="t-key" data-touch="unarm"><b>СНЯТЬ ЦЕЛЬ</b><span>U</span></button>
+      <button type="button" class="t-key" data-touch="galactic"><b>ГАЛАКТИКА</b><span>CTRL+H</span></button>
+      <button type="button" class="t-key" data-touch="bomb"><b>БОМБА</b><span>−</span></button>
+      <button type="button" class="t-key t-key--warn" data-touch="pod"><b>КАПСУЛА</b><span>ESC ×2</span></button>
+      <button type="button" class="t-key" data-touch="pause"><b>ПАУЗА</b><span>P</span></button>
+    </div>
+    <div class="t-row">
+      <button type="button" class="t-key" data-touch="lock"><b>ЦЕЛЬ</b><span>T</span></button>
+      <button type="button" class="t-key" data-touch="missile"><b>РАКЕТА</b><span>M</span></button>
+      <button type="button" class="t-key" data-touch="hyper"><b>ПРЫЖОК</b><span>H</span></button>
+      <button type="button" class="t-key" data-touch="more" aria-expanded="false"><b>ЕЩЁ</b><span>⋯</span></button>
+    </div>
+    <div class="t-row t-row--three">
+      <button type="button" class="t-key" data-touch="jump"><b>9 КМ</b><span>J</span></button>
+      <button type="button" class="t-key" data-touch="dock"><b>СТЫК.</b><span>C</span></button>
+      <button type="button" class="t-key" data-touch="ecm"><b>E.C.M.</b><span>E</span></button>
+    </div>
+    <div class="t-row t-row--drive">
+      <button type="button" class="t-key" data-touch="speedup" aria-label="Быстрее"><b>▲</b><span>БЫСТР.</span></button>
+      <button type="button" class="t-key t-key--fire" data-touch="fire"><b>ОГОНЬ</b><span>ДЕРЖАТЬ</span></button>
+      <button type="button" class="t-key" data-touch="slowdown" aria-label="Медленнее"><b>▼</b><span>МЕДЛ.</span></button>
+    </div>
+  </div>
+  <button type="button" class="t-resume" data-touch="pause">ПРОДОЛЖИТЬ ПОЛЁТ</button>
+</div>
 
 <section id="title" aria-label="Титульный экран">
   <div class="title-wrap">
@@ -3206,6 +3332,13 @@
   };
   window.__ELITE_GAME = { state: S }; // extended with a small API at the end
 
+  // ─── сенсорный режим: включается сам на телефонах/планшетах ─────────────
+  let touchMode = false, touchPref = null;
+  const touchKeys = new Set();
+  const touchKeyCounts = new Map();
+  const touchPointers = new Map();
+  const touchState = { stickId: null, roll: 0, pitch: 0, more: false };
+
   function say(text, seconds = 3.2) { S.message = { text, t: seconds }; }
 
   // ─── клавиши и экраны: React-подобного слоя нет, всё явно и предсказуемо ───
@@ -3241,13 +3374,13 @@
 
   // ─── заголовок и загрузка командира ───────────────────────────────────
   function renderTitle() {
-    const load = S.titlePhase === 'load';
-    $('titlePrompt').innerHTML = (load ? 'LOAD NEW COMMANDER (Y/N)?' : 'PRESS FIRE OR SPACE, COMMANDER.') + '<i class="cursor"></i>';
+    const load = S.titlePhase === 'load', t = touchMode;
+    $('titlePrompt').innerHTML = (load ? 'LOAD NEW COMMANDER (Y/N)?' : (t ? 'READY, COMMANDER.' : 'PRESS FIRE OR SPACE, COMMANDER.')) + '<i class="cursor"></i>';
     $('titleButtons').innerHTML = load
-      ? '<button class="btn" data-action="title-y"><b>Y — LOAD NEW COMMANDER</b><span>выбрать имя или начать нового</span></button>' +
-        '<button class="btn primary" data-action="title-n"><b>N — CONTINUE</b><span>последний сохранённый командир</span></button>'
-      : '<button class="btn primary" data-action="title-press"><b>SPACE — START</b><span>войти на станцию Lave</span></button>' +
-        '<button class="btn" data-action="title-load"><b>Y — LOAD NEW COMMANDER</b><span>другой командир</span></button>';
+      ? '<button class="btn" data-action="title-y"><b>' + (t ? 'НОВЫЙ / ЗАГРУЗИТЬ' : 'Y — LOAD NEW COMMANDER') + '</b><span>выбрать имя или начать нового</span></button>' +
+        '<button class="btn primary" data-action="title-n"><b>' + (t ? 'ПРОДОЛЖИТЬ' : 'N — CONTINUE') + '</b><span>последний сохранённый командир</span></button>'
+      : '<button class="btn primary" data-action="title-press"><b>' + (t ? 'НАЧАТЬ ПОЛЁТ' : 'SPACE — START') + '</b><span>войти на станцию Lave</span></button>' +
+        '<button class="btn" data-action="title-load"><b>' + (t ? 'ДРУГОЙ КОМАНДИР' : 'Y — LOAD NEW COMMANDER') + '</b><span>другой командир</span></button>';
     const store = readStore();
     const saved = store.last ? sanitizeCommander(store.last) : null;
     if (saved) {
@@ -3255,7 +3388,9 @@
       $('titleSaved').innerHTML = 'LAST SAVED · <b>' + esc(saved.name) + '</b> · ' + esc(sys.name.toUpperCase()) +
         ' · ' + num1(saved.cash) + ' CR · FUEL ' + (saved.fuel / 10).toFixed(1) + ' LY';
     } else {
-      $('titleSaved').textContent = 'NO SAVED COMMANDER — N BEGINS A NEW ONE.  YOUR SHIP: COBRA MK III · 100.0 CR · LAVE.';
+      $('titleSaved').textContent = touchMode
+        ? 'NO SAVED COMMANDER — CONTINUE BEGINS A NEW ONE.  YOUR SHIP: COBRA MK III · 100.0 CR · LAVE.'
+        : 'NO SAVED COMMANDER — N BEGINS A NEW ONE.  YOUR SHIP: COBRA MK III · 100.0 CR · LAVE.';
     }
     renderChrome();
   }
@@ -3274,7 +3409,7 @@
     openOverlay('load', '<button class="chip close" data-action="overlay-close">ESC ✕</button>' +
       '<div class="eyebrow">GALACTIC COMBAT RATING · COMMANDER FILE</div><h2>Load New Commander</h2>' +
       '<p>Введите имя командира (A–Z, 0–9, до 9 знаков). Существующий слот загрузится, новое имя начнёт новую карьеру.<br>' +
-      'Сохранение в слоте — клавишей <kbd>:</kbd>, когда вы на станции. Последний слот также открывается клавишей N.</p>' +
+      'Сохранить командира можно кнопкой <b>SAVE</b> в доке или клавишей <kbd>:</kbd>. Последний слот также открывается клавишей N.</p>' +
       '<div class="field"><input id="cmdrName" type="text" maxlength="9" autocomplete="off" spellcheck="false" placeholder="JAMESON" aria-label="Имя командира">' +
       '<button class="btn primary" data-action="load-name"><b>CONTINUE →</b><span>load / new</span></button></div>' +
       '<div class="smallcaps" style="margin-top:22px">SAVED COMMANDERS</div>' + list);
@@ -3285,7 +3420,7 @@
     S.comm = store.last ? sanitizeCommander(store.last) : makeCommander('JAMESON');
     S.titlePhase = 'press';
     S.titlePhaseT = 0;
-    say('COMMANDER ' + S.comm.name + ' — PRESS FIRE OR SPACE', 4);
+    say('COMMANDER ' + S.comm.name + (touchMode ? ' — READY' : ' — PRESS FIRE OR SPACE'), 4);
     setTheme('off');
     renderTitle();
   }
@@ -3327,10 +3462,14 @@
   function helpHTML() {
     const line = (k, t) => '<div class="help-line"><span>' + t + '</span><kbd>' + k + '</kbd></div>';
     const group = (title, rows) => '<div class="help-group"><h3>' + title + '</h3>' + rows.join('') + '</div>';
+    const touchNote = touchMode
+      ? '<b>Сенсорный режим включён.</b> Слева джойстик: влево-вправо — крен, вверх-вниз — тангаж. Справа — ОГОНЬ, скорость, ЦЕЛЬ, РАКЕТА, ПРЫЖОК, 9 КМ, СТЫК., E.C.M.; «ЕЩЁ» — бомба, капсула, пауза. Сверху — четыре вида, КАРТА и СТАТУС; в доке всё нажимается пальцем.'
+      : 'Клавиши взяты из Acorn Electron Elite (KYTB/TT102). На клавиатуре Apple для F1–F10 может понадобиться Fn. В доке все экраны доступны мышью; в полёте — кнопками видов справа сверху и клавишами.';
     return '<button class="chip close" data-action="overlay-close">ESC ✕</button>' +
       '<div class="eyebrow">COMMANDER’S FLIGHT MANUAL · ORIGINAL KEYS</div><h2>Управление</h2>' +
-      '<p>Клавиши взяты из Acorn Electron Elite (KYTB/TT102). На клавиатуре Apple для F1–F10 может понадобиться Fn. ' +
-      'В доке все экраны доступны мышью; в полёте — кнопками видов справа сверху и клавишами.</p><div class="help-cols">' +
+      '<p>' + touchNote + '</p>' +
+      '<button class="chip" data-action="toggle-touch" style="margin:0 0 14px">' +
+      (touchMode ? 'СКРЫТЬ ЭКРАННЫЕ КНОПКИ' : 'ПОКАЗАТЬ ЭКРАННЫЕ КНОПКИ') + '</button><div class="help-cols">' +
       group('Полёт · двигатели и рули',
         [line('SPACE', 'ускориться (держать)'), line('? / /', 'замедлиться (держать)'), line('&lt; / &gt;', 'крен влево / вправо'),
          line('X / S', 'нос вверх / вниз'), line('A', 'огонь из лазера'), line('P', 'пауза'), line('F1–F4', 'перед · назад · лево · право')]) +
@@ -3352,6 +3491,7 @@
   function showHelp() {
     if (S.overlay === 'help') { closeOverlay(); return; }
     if (S.overlay) return;
+    clearTouchInput();
     openOverlay('help', helpHTML());
   }
 
@@ -3461,6 +3601,7 @@
   }
   function setFlight(F) {
     S.flight = F; S.held.clear(); S.paused = false;
+    clearTouchInput(); touchState.more = false;
   }
   function launch() {
     if (S.location !== 'docked') return;
@@ -3468,7 +3609,7 @@
     const F = makeFlight('launch', currentSystem());
     setFlight(F);
     S.location = 'flight'; S.panel = null; S.tx.qty = ''; S.tx.view = null;
-    say('LAUNCHED · ' + F.sys.name.toUpperCase() + ' · F1–F4 VIEWS · TAB HELP', 4.5);
+    say('LAUNCHED · ' + F.sys.name.toUpperCase() + (touchMode ? ' · РУЛЬ СЛЕВА · ОГОНЬ СПРАВА' : ' · F1–F4 VIEWS · TAB HELP'), 4.5);
     ensureAudio(); sfx('undock'); setTheme('quiet');
     renderAll();
   }
@@ -3486,7 +3627,7 @@
     const c = S.comm, cur = currentSystem(), dst = targetSystem();
     if (!S.flight) return false;
     const d = G.distanceLy(cur, dst);
-    if (dst.index === cur.index) { say('HYPERSPACE · SELECT A DESTINATION ON F5/F6', 3.5); sfx('alert'); return false; }
+    if (dst.index === cur.index) { say(touchMode ? 'HYPERSPACE · ВЫБЕРИТЕ ЗВЕЗДУ НА КАРТЕ' : 'HYPERSPACE · SELECT A DESTINATION ON F5/F6', 3.5); sfx('alert'); return false; }
     if (d > c.fuel / 10 + 1e-6) { say('HYPERSPACE · RANGE?', 3.5); sfx('alert'); return false; }
     c.fuel = Math.max(0, Math.round(c.fuel - d * 10));
     arriveAt(dst.index);
@@ -3497,7 +3638,7 @@
     const F = S.flight; if (!F) return false;
     if (F.hyper) return false;
     const cur = currentSystem(), dst = targetSystem(), d = G.distanceLy(cur, dst);
-    if (dst.index === cur.index) { say('HYPERSPACE · SELECT A SYSTEM (F5 / F6)', 3.5); sfx('alert'); return false; }
+    if (dst.index === cur.index) { say(touchMode ? 'HYPERSPACE · ВЫБЕРИТЕ ЗВЕЗДУ НА КАРТЕ' : 'HYPERSPACE · SELECT A SYSTEM (F5 / F6)', 3.5); sfx('alert'); return false; }
     if (d > S.comm.fuel / 10 + 1e-6) { say('HYPERSPACE · RANGE?', 3.5); sfx('alert'); return false; }
     F.hyper = { left: 8, total: 8, target: dst.index, dist: d };
     S.panel = null; S.paused = false;
@@ -3534,15 +3675,15 @@
   function updateFlightControls(F, dt) {
     if (F.assist) { updateDockingAssist(F, dt); return; }
     const held = S.held;
-    const rollIn = (held.has('Period') ? 1 : 0) - (held.has('Comma') ? 1 : 0);
-    const pitchIn = (held.has('KeyX') ? 1 : 0) - (held.has('KeyS') ? 1 : 0);
+    const rollIn = clamp((held.has('Period') ? 1 : 0) - (held.has('Comma') ? 1 : 0) + touchState.roll, -1, 1);
+    const pitchIn = clamp((held.has('KeyX') ? 1 : 0) - (held.has('KeyS') ? 1 : 0) + touchState.pitch, -1, 1);
     F.rollVel += (rollIn * 1.45 - F.rollVel) * (1 - Math.exp(-dt * 6.5));
     F.pitchVel += (pitchIn * 1.0 - F.pitchVel) * (1 - Math.exp(-dt * 6.5));
     rotateRoll(F.basis, F.rollVel * dt);
     rotatePitch(F.basis, F.pitchVel * dt);
     ortho(F.basis);
-    if (held.has('Space')) F.speed = Math.min(40, F.speed + 14 * dt);
-    if (held.has('Slash') || held.has('Question')) F.speed = Math.max(1, F.speed - 14 * dt);
+    if (held.has('Space') || touchKeys.has('Space')) F.speed = Math.min(40, F.speed + 14 * dt);
+    if (held.has('Slash') || held.has('Question') || touchKeys.has('Slash')) F.speed = Math.max(1, F.speed - 14 * dt);
     F.pos = vadd(F.pos, vmul(F.basis.f, F.speed * SPEED_SCALE * dt));
   }
 
@@ -3656,11 +3797,11 @@
     let i = targets.findIndex((s) => s.id === F.lock);
     F.lock = targets[(i + 1) % targets.length].id;
     const t = targets.find((s) => s.id === F.lock);
-    say('MISSILE TARGET · ' + t.name.toUpperCase() + ' · ' + (vlen(vsub(t.worldPos, F.pos)) / 1000).toFixed(1) + ' KM · M TO FIRE', 2.6);
+    say('MISSILE TARGET · ' + t.name.toUpperCase() + ' · ' + (vlen(vsub(t.worldPos, F.pos)) / 1000).toFixed(1) + ' KM' + (touchMode ? ' · РАКЕТА — ПУСК' : ' · M TO FIRE'), 2.6);
     sfx('load');
   }
   function fireMissile(F) {
-    if (!F.lock) { say('NO MISSILE LOCK — PRESS T', 2); sfx('alert'); return false; }
+    if (!F.lock) { say(touchMode ? 'NO MISSILE LOCK — НАЖМИТЕ ЦЕЛЬ' : 'NO MISSILE LOCK — PRESS T', 2); sfx('alert'); return false; }
     const t = F.ships.find((s) => s.id === F.lock && s.alive);
     if (!t) { F.lock = null; say('TARGET LOST', 1.6); return false; }
     if (S.comm.missiles <= 0) { say('NO MISSILES', 1.8); sfx('alert'); return false; }
@@ -3830,7 +3971,7 @@
           id: F.nextId++, pos: vadd(s.worldPos, vmul(s.fwd, s.radius * 1.2)),
           vel: vmul(s.fwd, 420), ttl: 15, alive: true
         });
-        say('INCOMING MISSILE · PRESS E — E.C.M.', 3.4); sfx('alert');
+        say(touchMode ? 'INCOMING MISSILE · E.C.M. — КНОПКА E' : 'INCOMING MISSILE · PRESS E — E.C.M.', 3.4); sfx('alert');
       }
     }
     F.ships = F.ships.filter((s) => s.alive);
@@ -4010,7 +4151,7 @@
     updateFlightControls(F, dt);
     if (S.location !== 'flight' || S.flight !== F) return;
     if (updateFlightSystems(F, dt)) return;
-    if (!F.assist && S.held.has('KeyA')) tryPlayerFire(F);
+    if (!F.assist && (S.held.has('KeyA') || touchKeys.has('KeyA'))) tryPlayerFire(F);
     updateShips(F, dt);
     updateShots(F, dt);
     if (S.location !== 'flight' || S.flight !== F) return;
@@ -4049,7 +4190,7 @@
 
   function fnMapForLocation() {
     if (S.location === 'docked') return { 1: 'LAUNCH', 2: 'BUY CARGO', 3: 'SELL CARGO', 4: 'EQUIP SHIP', 5: 'LONG CHART', 6: 'SHORT CHART', 7: 'DATA', 8: 'MARKET', 9: 'STATUS', 10: 'INVENTORY' };
-    return { 1: 'FRONT', 2: 'REAR', 3: 'LEFT', 4: 'RIGHT', 5: 'LONG CHART', 6: 'SHORT CHART', 7: 'DATA', 8: 'MARKET', 9: 'STATUS', 10: 'INVENTORY' };
+    return { 1: 'В ПОЛЁТ', 2: 'ВИД НАЗАД', 3: 'ВИД ВЛЕВО', 4: 'ВИД ВПРАВО', 5: 'LONG CHART', 6: 'SHORT CHART', 7: 'DATA', 8: 'MARKET', 9: 'STATUS', 10: 'INVENTORY' };
   }
   function activeFn() {
     const p = S.panel;
@@ -4099,11 +4240,16 @@
     if (fb) {
       fb.classList.toggle('show', S.location === 'flight' && !S.panel && !S.death);
       if (S.location === 'flight' && !S.panel) {
-        fb.innerHTML = '<button class="chip" data-action="view:0">F1 FRONT</button><button class="chip" data-action="view:1">F2 REAR</button>' +
-          '<button class="chip" data-action="view:2">F3 LEFT</button><button class="chip" data-action="view:3">F4 RIGHT</button>' +
-          '<button class="chip" data-action="screen:chart-long">F5 CHART</button><button class="chip" data-action="screen:status">F9 STATUS</button>';
+        fb.innerHTML = touchMode
+          ? '<button class="chip" data-action="view:0">ПЕРЕД</button><button class="chip" data-action="view:1">НАЗАД</button>' +
+            '<button class="chip" data-action="view:2">ЛЕВО</button><button class="chip" data-action="view:3">ПРАВО</button>' +
+            '<button class="chip" data-action="screen:chart-long">КАРТА</button><button class="chip" data-action="screen:status">СТАТУС</button>'
+          : '<button class="chip" data-action="view:0">F1 FRONT</button><button class="chip" data-action="view:1">F2 REAR</button>' +
+            '<button class="chip" data-action="view:2">F3 LEFT</button><button class="chip" data-action="view:3">F4 RIGHT</button>' +
+            '<button class="chip" data-action="screen:chart-long">F5 CHART</button><button class="chip" data-action="screen:status">F9 STATUS</button>';
       }
     }
+    syncTouchUI();
   }
 
   function renderAll() {
@@ -4229,9 +4375,14 @@
         '<div><span class="label">RATING</span><span class="cy">' + rankOf(c) + '</span> <span class="dim">· ' + c.rankPoints + ' pts · ' + c.kills + ' kills</span></div>' +
         '<div class="divider"></div>' +
         '<div class="smallcaps" style="color:var(--amber)">ПЕРВЫЙ ВЫЛЕТ</div>' +
-        '<div style="font-size:10px;line-height:1.75;color:#a9bdc6">F2 — купить груз · F1 — старт · F5/F6 — выбрать систему в пределах 7.0 LY · H — гиперпрыжок.<br>' +
+        '<div style="font-size:10px;line-height:1.75;color:#a9bdc6">' +
+          (touchMode
+            ? 'Внизу — кнопки дока: BUY CARGO — груз · LAUNCH — старт · SHORT CHART — выбрать систему в пределах 7.0 LY; в полёте — ПРЫЖОК.<br>'
+            : 'F2 — купить груз · F1 — старт · F5/F6 — выбрать систему в пределах 7.0 LY · H — гиперпрыжок.<br>') +
           (bestTradeHint() ? 'ПОДСКАЗКА: <span class="am">' + bestTradeHint() + '</span><br>' : '') +
-          'Стыковка: нос к центру Coriolis и ENTER в щель слота; <b>C</b> — автопилот, если куплен Docking Computer.</div>' +
+          (touchMode
+            ? 'Стыковка: руль слева ведёт нос к центру Coriolis; влетайте в щель слота. Кнопка C — автопилот, если куплен Docking Computer.</div>'
+            : 'Стыковка: нос к центру Coriolis и ENTER в щель слота; <b>C</b> — автопилот, если куплен Docking Computer.</div>') +
       '</div>' +
       '<div class="readout">' +
         '<div class="data-card"><div class="smallcaps">TANK</div><div class="stat-big">' + fuelText() + '<span style="font-size:.35em"> LY</span></div>' +
@@ -4288,10 +4439,12 @@
     const maxQty = Math.min(it.qty, free, maxAfford);
     return '<div class="screen-grid">' +
       '<div><div class="txline"><span>QUANTITY OF <b>' + esc(it.name) + '/' + esc(it.unit) + '</b>?</span>' +
-          '<span class="num" id="qtyDisplay">' + (S.tx.qty || '1') + '_</span><span class="grow"></span>' +
+          '<button class="quick" data-action="qty-dec" aria-label="Уменьшить количество">−</button>' +
+          '<span class="num" id="qtyDisplay">' + (S.tx.qty || '1') + '_</span>' +
+          '<button class="quick" data-action="qty-inc" aria-label="Увеличить количество">+</button>' +
           '<button class="quick" data-action="buy:1">BUY 1 · ' + num1(10 * it.price) + ' CR</button>' +
           '<button class="quick" data-action="buy:max">BUY MAX' + (maxQty > 0 ? ' ×' + maxQty : '') + '</button>' +
-          '<button class="quick" data-action="buy:commit">ENTER — BUY</button></div>' + txMessageHTML() +
+          '<button class="quick" data-action="buy:commit">ENTER · КУПИТЬ</button></div>' + txMessageHTML() +
         marketTableHTML({ selectable: true, selected: sel, action: 'select' }) +
       '</div>' +
       '<div class="readout">' +
@@ -4409,9 +4562,20 @@
   }
 
   function chartHTML(kind) {
+    let quick = '';
+    if (touchMode) {
+      const cur = currentSystem(), range = Math.max(7, S.comm.fuel / 10);
+      const nearby = G.GALAXIES[S.comm.galaxy].map((s) => ({ s, d: G.distanceLy(cur, s) }))
+        .filter((x) => x.d <= range + 1e-6).sort((a, b) => a.d - b.d).slice(0, 18);
+      quick = '<div class="chart-quick"><div class="smallcaps">ВЫБРАТЬ СИСТЕМУ КАСАНИЕМ · до ' + range.toFixed(1) + ' LY</div><div class="chart-picks">' +
+        nearby.map((x) => '<button class="chart-pick' + (x.s.index === S.comm.target ? ' sel' : '') + '" data-action="chart-pick:' + x.s.index + '">' +
+          esc(x.s.name.toUpperCase()) + '<b>' + x.d.toFixed(1) + ' LY</b></button>').join('') + '</div>' +
+        '<div class="chart-quick-actions"><button class="quick" data-action="hyperspace">H — ПРЫЖОК</button>' +
+        '<button class="quick" data-action="chart-home">O — К ТЕКУЩЕЙ</button></div></div>';
+    }
     return '<div class="chart-wrap"><canvas id="chartCanvas" width="960" height="460" aria-label="' + (kind === 'chart-long' ? 'Галактическая карта' : 'Карта ближних систем') + '"></canvas></div>' +
       '<div class="chart-legend"><span><i class="legend-dot green"></i>CURRENT SYSTEM</span><span><i class="legend-dot amber"></i>SELECTED SYSTEM</span><span><i class="legend-dot"></i>STAR SYSTEM</span>' +
-      '<span id="chartSummary" style="margin-left:auto;color:#ffc061"></span></div>' + txMessageHTML();
+      '<span id="chartSummary" style="margin-left:auto;color:#ffc061"></span></div>' + quick + txMessageHTML();
   }
   let chartGeom = null;
   function drawChart(cv, kind) {
@@ -4562,7 +4726,7 @@
     if (p === 'buy') S.tx.sel = 0;
     else if (p === 'sell') { S.tx.sel = heldIndices()[0] || 0; }
     else if (p === 'equip') S.tx.sel = 0;
-    if (S.location === 'flight') { S.held.clear(); S.paused = false; }
+    if (S.location === 'flight') { S.held.clear(); S.paused = false; clearTouchInput(); touchState.more = false; }
     renderAll();
   }
   function closePanel() {
@@ -4581,6 +4745,7 @@
     } else if (S.location === 'flight') {
       if (n >= 1 && n <= 4) {
         S.flight.view = n - 1; S.panel = null; S.paused = false; S.tx.view = null;
+        clearTouchInput(); touchState.more = false;
         say(VIEW_NAMES[n - 1], 1.3);
         renderAll();
       } else if (n >= 5) {
@@ -4593,6 +4758,7 @@
     if (S.location !== 'flight' || !S.flight) return;
     v = clamp(v | 0, 0, 3);
     S.flight.view = v; S.panel = null; S.paused = false;
+    clearTouchInput(); touchState.more = false;
     say(VIEW_NAMES[v], 1.3);
     renderAll();
   }
@@ -4753,12 +4919,27 @@
       case 'view': if (S.location === 'flight') setView(parseInt(arg, 10)); break;
       case 'hyperspace': tryHyperspace(); break;
       case 'chart-home': chartHome(); break;
+      case 'chart-pick': {
+        const i = parseInt(arg, 10);
+        if (Number.isInteger(i) && i >= 0 && i < 256) { S.comm.target = i; clearTxMsg(); sfx('load'); renderDock(); }
+        break;
+      }
       case 'select': {
         const i = parseInt(arg, 10);
         if (S.panel === 'buy') { S.tx.sel = clamp(i, 0, 16); S.tx.qty = ''; }
         else if (S.panel === 'sell') { if (heldIndices().includes(i)) S.tx.sel = i; }
         clearTxMsg(); sfx('load'); renderDock(); break;
       }
+      case 'qty-inc': {
+        const cur = parseInt(S.tx.qty || '1', 10) || 1;
+        S.tx.qty = String(clamp(cur + 1, 1, 999)); renderDock(); break;
+      }
+      case 'qty-dec': {
+        const cur = parseInt(S.tx.qty || '1', 10) || 1;
+        S.tx.qty = String(clamp(cur - 1, 1, 999)); renderDock(); break;
+      }
+      case 'toggle-touch':
+        closeOverlay(); setTouchMode(!touchMode, true); break;
       case 'buy': {
         if (arg === '1') buyQty(1); else if (arg === 'max') buyMax(); else if (arg === 'commit') buyCommit();
         break;
@@ -4831,7 +5012,7 @@
   function handleFlightKeyDown(e) {
     const c = e.code;
     if (S.paused) {
-      if (!e.repeat && (c === 'KeyP' || c === 'Escape')) { S.paused = false; S.held.clear(); say('FLIGHT RESUMED', 1.2); renderChrome(); }
+      if (!e.repeat && (c === 'KeyP' || c === 'Escape')) { S.paused = false; S.held.clear(); clearTouchInput(); say('FLIGHT RESUMED', 1.2); renderChrome(); }
       return;
     }
     const heldCodes = ['Space', 'Slash', 'Comma', 'Period', 'KeyX', 'KeyS', 'KeyA'];
@@ -4854,7 +5035,7 @@
       case 'KeyE': e.preventDefault(); fireEcm(); break;
       case 'Minus': case 'NumpadSubtract': e.preventDefault(); fireEnergyBomb(); break;
       case 'Escape': e.preventDefault(); launchEscapePod(); break;
-      case 'KeyP': e.preventDefault(); S.paused = true; S.held.clear(); renderChrome(); break;
+      case 'KeyP': e.preventDefault(); S.paused = true; S.held.clear(); clearTouchInput(); renderChrome(); break;
       default: break;
     }
   }
@@ -4982,7 +5163,7 @@
     const vb = viewBasis(F.basis, F.view), rel = vsub(p, F.pos);
     const x = vdot(rel, vcross(vb.f, vb.u)), y = vdot(rel, vb.u), z = vdot(rel, vb.f);
     const pr = projectWorld(F, p);
-    if (pr && pr.x > 44 && pr.x < window.innerWidth - 44 && pr.y > 82 && pr.y < window.innerHeight - 230) return;
+    if (pr && pr.x > 44 && pr.x < window.innerWidth - 44 && pr.y > edgeGuardTop() && pr.y < window.innerHeight - (touchMode ? 28 : 230)) return;
     let dx = x, dy = -y; if (z < 0) { dx = -dx; dy = -dy; }
     if (Math.hypot(dx, dy) < 1e-4) { dx = 0; dy = 1; }
     const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
@@ -5043,6 +5224,199 @@
     hudText(ctx, '12 KM', cx, cy + r + 13, 8, HC.dim, 'center', 500);
   }
 
+  // ─── телефоны и планшеты: автоопределение + экранные органы управления ──
+  function autoTouchDevice() {
+    try {
+      if (window.matchMedia('(pointer: coarse)').matches) return true;
+      if (navigator.maxTouchPoints > 0 && window.matchMedia('(hover: none)').matches) return true;
+      if (navigator.maxTouchPoints > 0 && Math.min(window.screen.width || 9999, window.screen.height || 9999) <= 1024) return true;
+      if (navigator.userAgentData && navigator.userAgentData.mobile) return true;
+      if (/Android|iPhone|iPad|iPod|Tablet|Silk|Kindle/i.test(navigator.userAgent || '')) return true;
+    } catch (e) {}
+    return false;
+  }
+  function resolveTouchMode() {
+    const q = new URLSearchParams(location.search).get('touch');
+    if (q === '1') return true;
+    if (q === '0') return false;
+    if (touchPref == null) { try { touchPref = localStorage.getItem('elite_touch'); } catch (e) {} }
+    if (touchPref === '1') return true;
+    if (touchPref === '0') return false;
+    return autoTouchDevice();
+  }
+  function setTouchMode(on, remember) {
+    touchMode = !!on;
+    if (remember) {
+      touchPref = touchMode ? '1' : '0';
+      try { localStorage.setItem('elite_touch', touchPref); } catch (e) {}
+    }
+    document.body.classList.toggle('touch-ui', touchMode);
+    clearTouchInput(); touchState.more = false;
+    if (S.location === 'title') renderTitle();
+    else if (S.panel) renderDock();
+    else renderChrome();
+    drawHud();
+  }
+  function refreshTouchMode() {
+    const m = resolveTouchMode();
+    if (m !== touchMode) setTouchMode(m, false);
+  }
+  function resetStickKnob() {
+    const k = $('tStickKnob');
+    if (k) k.style.transform = 'translate(-50%, -50%)';
+  }
+  function clearTouchInput() {
+    touchKeys.clear(); touchKeyCounts.clear();
+    for (const rec of touchPointers.values()) if (rec && rec.el) rec.el.classList.remove('is-down');
+    touchPointers.clear();
+    touchState.stickId = null; touchState.roll = 0; touchState.pitch = 0;
+    resetStickKnob();
+  }
+  function syncTouchUI() {
+    const tc = $('touchControls'); if (!tc) return;
+    const show = touchMode && S.location === 'flight' && !S.panel && !S.death;
+    tc.classList.toggle('show', show);
+    tc.classList.toggle('paused', show && !!S.paused);
+    tc.classList.toggle('extra-open', show && !!touchState.more);
+    tc.setAttribute('aria-hidden', show ? 'false' : 'true');
+    document.body.classList.toggle('touch-flight', show);
+    const more = tc.querySelector('[data-touch="more"]');
+    if (more) more.setAttribute('aria-expanded', touchState.more ? 'true' : 'false');
+  }
+  function updateTouchStick(e) {
+    const el = $('tStick'), knob = $('tStickKnob');
+    if (!el || !knob) return;
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const max = r.width * .34;
+    let dx = (e.clientX - cx) / max, dy = (e.clientY - cy) / max;
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    const dead = .12;
+    const sx = Math.abs(dx) < dead ? 0 : Math.sign(dx) * (Math.abs(dx) - dead) / (1 - dead);
+    const sy = Math.abs(dy) < dead ? 0 : Math.sign(dy) * (Math.abs(dy) - dead) / (1 - dead);
+    touchState.roll = clamp(sx, -1, 1);
+    touchState.pitch = clamp(-sy, -1, 1);
+    knob.style.transform = 'translate(calc(-50% + ' + (dx * max) + 'px), calc(-50% + ' + (dy * max) + 'px))';
+  }
+  function doTouchAction(a) {
+    const F = S.flight;
+    if (!F || S.location !== 'flight') return;
+    switch (a) {
+      case 'lock': cycleLock(F); break;
+      case 'missile': fireMissile(F); break;
+      case 'hyper': tryHyperspace(); break;
+      case 'jump': inSystemJump(); break;
+      case 'dock': engageDockingComputer(); break;
+      case 'ecm': fireEcm(); break;
+      case 'bomb': fireEnergyBomb(); break;
+      case 'unarm': unarmLock(F); break;
+      case 'galactic': galacticJump(); break;
+      case 'pod':
+        if (F.podArmUntil && S.clock < F.podArmUntil) launchEscapePod();
+        else {
+          F.podArmUntil = S.clock + 4;
+          say('ESCAPE POD ARMED · НАЖМИТЕ КАПСУЛУ ЕЩЁ РАЗ', 3);
+          sfx('alert');
+        }
+        break;
+      default: break;
+    }
+  }
+  function touchTarget(e) { return e.target && e.target.closest ? e.target.closest('[data-touch]') : null; }
+  function touchPointerDown(e) {
+    if (!touchMode || S.location !== 'flight' || S.panel) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('#tStick')) {
+      e.preventDefault();
+      touchState.stickId = e.pointerId;
+      try { e.target.closest('#tStick').setPointerCapture(e.pointerId); } catch (x) {}
+      updateTouchStick(e);
+      return;
+    }
+    const el = touchTarget(e); if (!el) return;
+    e.preventDefault();
+    const act = el.getAttribute('data-touch');
+    if (act === 'more') {
+      touchState.more = !touchState.more;
+      el.classList.add('is-down');
+      touchPointers.set(e.pointerId, { el });
+      syncTouchUI(); sfx('load');
+      return;
+    }
+    if (act === 'pause') {
+      S.paused = !S.paused;
+      touchState.more = false;
+      clearTouchInput();
+      if (!S.paused) say('FLIGHT RESUMED', 1.2);
+      renderChrome();
+      return;
+    }
+    if (S.paused) return;
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    const holdCode = act === 'speedup' ? 'Space' : act === 'slowdown' ? 'Slash' : act === 'fire' ? 'KeyA' : null;
+    if (holdCode) {
+      const n = (touchKeyCounts.get(holdCode) || 0) + 1;
+      touchKeyCounts.set(holdCode, n); touchKeys.add(holdCode);
+      el.classList.add('is-down');
+      touchPointers.set(e.pointerId, { el, code: holdCode });
+      return;
+    }
+    el.classList.add('is-down');
+    touchPointers.set(e.pointerId, { el });
+    doTouchAction(act);
+  }
+  function touchPointerMove(e) {
+    if (touchState.stickId === e.pointerId) { e.preventDefault(); updateTouchStick(e); }
+  }
+  function touchPointerEnd(e) {
+    const id = e.pointerId;
+    if (touchState.stickId === id) {
+      touchState.stickId = null; touchState.roll = 0; touchState.pitch = 0; resetStickKnob();
+    }
+    const rec = touchPointers.get(id);
+    if (!rec) return;
+    touchPointers.delete(id);
+    if (rec.el) rec.el.classList.remove('is-down');
+    if (rec.code) {
+      const n = (touchKeyCounts.get(rec.code) || 1) - 1;
+      if (n <= 0) { touchKeyCounts.delete(rec.code); touchKeys.delete(rec.code); }
+      else touchKeyCounts.set(rec.code, n);
+    }
+  }
+  function bindTouchEvents() {
+    const box = $('touchControls'); if (!box) return;
+    box.addEventListener('pointerdown', touchPointerDown, { passive: false });
+    box.addEventListener('pointermove', touchPointerMove, { passive: false });
+    box.addEventListener('pointerup', touchPointerEnd);
+    box.addEventListener('pointercancel', touchPointerEnd);
+    box.addEventListener('lostpointercapture', touchPointerEnd);
+    window.addEventListener('orientationchange', () => clearTouchInput());
+    try {
+      const mq = window.matchMedia('(pointer: coarse)');
+      if (mq && mq.addEventListener) mq.addEventListener('change', refreshTouchMode);
+    } catch (e) {}
+  }
+
+  function drawTouchHud(c, F, w, h, topY) {
+    const small = h < 560;
+    const cx = w * .5;
+    const tg = targetSystem(), tdist = G.distanceLy(currentSystem(), tg).toFixed(1);
+    const s1 = 'SPEED ' + pad2(F.speed) + '  ·  SHIELD ' + Math.round(F.shield * 100) + '%  ·  ENERGY ' + Math.round(F.energy * 100) + '%  ·  FUEL ' + fuelText() + ' LY';
+    const s2 = 'LASER ' + (F.overheated ? 'OVERHEAT' : Math.round(F.laserTemp * 100) + '%') + '  ·  MISSILES ' + S.comm.missiles + '/' + S.comm.maxMissiles +
+      '  ·  TARGET ' + tg.name.toUpperCase() + ' ' + tdist + ' LY' + (F.lock != null ? '  ·  LOCK' : '');
+    c.fillStyle = 'rgba(2,9,14,.68)'; c.fillRect(0, topY - 2, w, 38);
+    hudText(c, s1, cx, topY + 12, small ? 8.8 : 10.2, HC.cyan, 'center', 600);
+    hudText(c, s2, cx, topY + 27, small ? 8.2 : 9.2, HC.dim, 'center', 500);
+    const rr = small ? 31 : 39;
+    drawRadar(c, F, rr + 12, topY + 38 + rr, rr);
+  }
+  function edgeGuardTop() {
+    if (!touchMode) return 82;
+    const fb = $('flightBar'), r = fb ? fb.getBoundingClientRect() : null;
+    return r && r.height ? r.bottom + 3 : 96;
+  }
+
   function drawHud() {
     if (!hctx) return;
     const c = hctx, w = window.innerWidth, h = window.innerHeight;
@@ -5051,6 +5425,14 @@
     const F = S.flight;
     if (S.location !== 'flight' || !F || S.panel) return;
     const compact = w < 900 || h < 640;
+    const touch = touchMode;
+    let topY = 92;
+    if (touch) {
+      const fbr = $('flightBar') ? $('flightBar').getBoundingClientRect() : null;
+      if (fbr && fbr.height > 0) topY = fbr.bottom + 10;
+    }
+    const hudTop = touch ? topY + 3 : 70;
+    const hudBottom = touch ? h - 24 : h - 214;
     const retX = w * .5, retY = h * .46;
     // hit flash
     if (F.hitAge < .24) {
@@ -5064,14 +5446,14 @@
       c.beginPath(); c.moveTo(retX + dx * 14, retY + dy * 14); c.lineTo(retX + dx * 38, retY + dy * 38); c.stroke();
     }
     c.fillStyle = HC.cyan; c.beginPath(); c.arc(retX, retY, 1.5, 0, TAU); c.fill(); c.restore();
-    // view label
-    hudText(c, VIEW_NAMES[F.view] + '  ·  GALAXY ' + (S.comm.galaxy + 1), w / 2, 79, 10, 'rgba(170,216,227,.72)', 'center', 600);
+    // view label (desktop; on touch the view buttons sit in this strip)
+    if (!touch) hudText(c, VIEW_NAMES[F.view] + '  ·  GALAXY ' + (S.comm.galaxy + 1), w / 2, 79, 10, 'rgba(170,216,227,.72)', 'center', 600);
 
     // all contacts: small red diamonds
     for (const s of F.ships) {
       if (!s.alive || s.id === F.lock) continue;
       const p = projectWorld(F, s.worldPos);
-      if (!p || p.x < 24 || p.x > w - 24 || p.y < 88 || p.y > h - 230) continue;
+      if (!p || p.x < 20 || p.x > w - 20 || p.y < hudTop || p.y > hudBottom) continue;
       const rad = clamp(s.radius / p.z * 1.1 * (1 / Math.tan(FLIGHT_FOV * Math.PI / 360)) * h * .5, 8, 46);
       c.save(); c.translate(p.x, p.y); c.rotate(Math.PI / 4); c.strokeStyle = 'rgba(255,115,105,.66)'; c.lineWidth = 1;
       c.strokeRect(-rad * .28, -rad * .28, rad * .56, rad * .56); c.restore();
@@ -5081,7 +5463,7 @@
       const t = F.ships.find((s) => s.id === F.lock && s.alive);
       if (t) {
         const p = projectWorld(F, t.worldPos), dkm = vlen(vsub(t.worldPos, F.pos)) / 1000;
-        if (p && p.x > 8 && p.x < w - 8 && p.y > 70 && p.y < h - 210) {
+        if (p && p.x > 8 && p.x < w - 8 && p.y > hudTop && p.y < hudBottom) {
           const hs = clamp(t.radius / p.z * (1 / Math.tan(FLIGHT_FOV * Math.PI / 360)) * h * .5 * 1.25, 16, 100);
           drawBracket(c, p.x, p.y, hs, HC.amber, t.name.toUpperCase() + ' · ' + dkm.toFixed(1) + ' km');
         } else edgeArrow(c, F, t.worldPos, HC.amber, 'TARGET');
@@ -5091,7 +5473,7 @@
     // station diamond or edge arrow
     {
       const rel = vsub(F.station.worldPos, F.pos), d = vlen(rel), p = projectWorld(F, F.station.worldPos);
-      if (p && p.x > 26 && p.x < w - 26 && p.y > 86 && p.y < h - 214) {
+      if (p && p.x > 26 && p.x < w - 26 && p.y > hudTop && p.y < hudBottom) {
         c.save(); c.translate(p.x, p.y); c.rotate(Math.PI / 4); c.strokeStyle = 'rgba(159,239,255,.9)'; c.lineWidth = 1.4;
         c.strokeRect(-7, -7, 14, 14); c.restore();
         c.fillStyle = 'rgba(159,239,255,.9)'; c.beginPath(); c.arc(p.x, p.y, 1.6, 0, TAU); c.fill();
@@ -5104,6 +5486,9 @@
       }
     }
 
+    if (touch) {
+      drawTouchHud(c, F, w, h, topY);
+    } else {
     // ── bottom instrument panel ──
     const gradTop = h - 214;
     const grad = c.createLinearGradient(0, gradTop, 0, h);
@@ -5156,25 +5541,50 @@
       hudText(c, 'TARGET ' + targetSystem().name.toUpperCase() + ' · ' + G.distanceLy(currentSystem(), targetSystem()).toFixed(1) + ' LY', rx, h - 12, 9, HC.dim, 'left', 500);
     }
 
-    // top banners: hyperspace countdown first, then the latest message
-    if (F.hyper) {
-      const sec = Math.max(0, Math.ceil(F.hyper.left));
-      hudText(c, 'HYPERSPACE  ' + pad2(sec), w / 2, 116, compact ? 24 : 32, HC.amber, 'center', 700);
-      hudText(c, targetSystem().name.toUpperCase() + ' · ' + F.hyper.dist.toFixed(1) + ' LY', w / 2, 139, 10, HC.amber, 'center', 500);
     }
-    if (S.message && S.message.t > 0) {
-      const my = F.hyper ? 173 : 118;
-      c.fillStyle = 'rgba(3,10,15,.7)'; c.fillRect(w / 2 - Math.min(420, w * .38), my - 15, Math.min(840, w * .76), 30);
-      wrapHud(c, S.message.text, w / 2, my, Math.min(800, w * .7), compact ? 11 : 13, HC.bright);
+
+    // top banners: hyperspace countdown first, then the latest message
+    if (touch) {
+      if (F.hyper) {
+        const sec = Math.max(0, Math.ceil(F.hyper.left));
+        hudText(c, 'HYPERSPACE  ' + pad2(sec), w / 2, topY + 43, 23, HC.amber, 'center', 700);
+        hudText(c, targetSystem().name.toUpperCase() + ' · ' + F.hyper.dist.toFixed(1) + ' LY', w / 2, topY + 61, 9.2, HC.amber, 'center', 500);
+      }
+      if (S.message && S.message.t > 0) {
+        const my = F.hyper ? topY + 80 : topY + 49;
+        if (w < 600) {
+          // Portrait phone: the radar is close to the centre — let the banner
+          // wrap in the gap it leaves instead of painting a full-width box over it.
+          const gapW = Math.max(150, w - 4 * (h < 560 ? 31 : 39) - 70);
+          c.save(); c.shadowColor = 'rgba(0,0,0,.95)'; c.shadowBlur = 9;
+          wrapHud(c, S.message.text, w / 2, my, gapW - 12, 10.5, HC.bright);
+          c.restore();
+        } else {
+          const bw = Math.min(w - 24, 520);
+          c.fillStyle = 'rgba(3,10,15,.74)'; c.fillRect(w / 2 - bw / 2, my - 12, bw, 24);
+          wrapHud(c, S.message.text, w / 2, my, Math.min(bw - 14, 470), 10.5, HC.bright);
+        }
+      }
+    } else {
+      if (F.hyper) {
+        const sec = Math.max(0, Math.ceil(F.hyper.left));
+        hudText(c, 'HYPERSPACE  ' + pad2(sec), w / 2, 116, compact ? 24 : 32, HC.amber, 'center', 700);
+        hudText(c, targetSystem().name.toUpperCase() + ' · ' + F.hyper.dist.toFixed(1) + ' LY', w / 2, 139, 10, HC.amber, 'center', 500);
+      }
+      if (S.message && S.message.t > 0) {
+        const my = F.hyper ? 173 : 118;
+        c.fillStyle = 'rgba(3,10,15,.7)'; c.fillRect(w / 2 - Math.min(420, w * .38), my - 15, Math.min(840, w * .76), 30);
+        wrapHud(c, S.message.text, w / 2, my, Math.min(800, w * .7), compact ? 11 : 13, HC.bright);
+      }
     }
     if (F.enemyMissiles && F.enemyMissiles.length) hudText(c, 'INCOMING MISSILE · E — E.C.M.', w / 2, retY + 80, 11, HC.red, 'center', 700);
     if (F.assist) hudText(c, 'DOCKING COMPUTER · AUTOPILOT', w / 2, retY + 102, 11, HC.green, 'center', 700);
-    if (compact) hudText(c, 'TAB — HELP', 14, 78, 9, 'rgba(140,236,255,.45)', 'left', 600);
+    if (compact && !touch) hudText(c, 'TAB — HELP', 14, 78, 9, 'rgba(140,236,255,.45)', 'left', 600);
 
     if (S.paused) {
       c.fillStyle = 'rgba(0,4,8,.62)'; c.fillRect(0, 54, w, h - 54);
       hudText(c, 'PAUSED', w / 2, h * .42, compact ? 38 : 58, HC.bright, 'center', 800);
-      hudText(c, 'P — ПРОДОЛЖИТЬ ПОЛЁТ', w / 2, h * .42 + 36, 12, HC.amber, 'center', 600);
+      hudText(c, touch ? 'НАЖМИТЕ — ПРОДОЛЖИТЬ' : 'P — ПРОДОЛЖИТЬ ПОЛЁТ', w / 2, h * .42 + 36, 12, HC.amber, 'center', 600);
     }
   }
 
@@ -5197,7 +5607,11 @@
     engine.setSky({ seed: 0xE117E, tint: [0.82, 0.93, 1] });
     engine.setStars(true);
     engine.setFog(160000, 320000);
-    engine.setCamera({ eye: [0, 0.2, 25], target: [-6.3, -2.0, 0], up: [0, 1, 0], fov: 42, near: 0.1, far: 2000 });
+    const narrowTitle = window.innerWidth < 700 || window.innerWidth / Math.max(1, window.innerHeight) < .78;
+    const titleCam = narrowTitle
+      ? { eye: [0, 0.2, 36], target: [0, 5.6, 0], up: [0, 1, 0], fov: 42, near: 0.1, far: 2000 }
+      : { eye: [0, 0.2, 25], target: [-6.3, -2.0, 0], up: [0, 1, 0], fov: 42, near: 0.1, far: 2000 };
+    engine.setCamera(titleCam);
     engine.setLights([[-0.4, 0.7, 0.5]]);
     engine.setDynamics([{
       mesh: SHIP_DEFS[phase], pos: [0, 0, 0],
@@ -5326,12 +5740,13 @@
   function onResize() {
     if (engine) engine.resize();
     resizeHud();
+    refreshTouchMode();
   }
   function bindEvents() {
     window.addEventListener('keydown', (e) => { if (!audioReady) ensureAudio(); handleKeyDown(e); });
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', () => {
-      S.held.clear();
+      S.held.clear(); clearTouchInput();
       if (S.location === 'flight' && !S.panel && !S.overlay && !S.paused) { S.paused = true; renderChrome(); }
     });
     window.addEventListener('resize', onResize);
@@ -5347,9 +5762,10 @@
     $('overlay').addEventListener('mousedown', (e) => { if (e.target === $('overlay') && S.overlay) closeOverlay(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && S.location === 'flight' && !S.panel && !S.overlay) {
-        S.paused = true; S.held.clear(); renderChrome();
+        S.paused = true; S.held.clear(); clearTouchInput(); renderChrome();
       }
     });
+    bindTouchEvents();
   }
   function init() {
     try { initEngine(); } catch (e) {
@@ -5360,6 +5776,9 @@
       return;
     }
     try { if (localStorage.getItem('elite_sound') === '0') soundOn = false; } catch (e) {}
+    try { if (touchPref == null) touchPref = localStorage.getItem('elite_touch'); } catch (e) {}
+    touchMode = resolveTouchMode();
+    document.body.classList.toggle('touch-ui', touchMode);
     resizeHud();
     bindEvents();
     S.location = 'title'; S.titlePhase = 'load'; S.titlePhaseT = 0;
@@ -5394,7 +5813,7 @@
   }
   function apiSpawnPirates(n) { return S.flight ? spawnPirate(S.flight, n == null ? 1 : n) : 0; }
   function apiFreezeAndReset() {
-    S.held.clear(); S.paused = false; S.overlay = null;
+    S.held.clear(); clearTouchInput(); S.paused = false; S.overlay = null;
   }
   const api = {
     get state() { return S; },
@@ -5427,7 +5846,9 @@
           laserTemp: F.laserTemp, overheated: F.overheated, incoming: F.enemyMissiles.length, message: S.message ? S.message.text : '', fx: F.fx.length,
           stationPos: F.station.worldPos.slice(), sys: F.sys.name, galaxy: S.comm.galaxy
         } : null,
-        fps: Math.round(fps), overlay: S.overlay, paused: S.paused
+        fps: Math.round(fps), overlay: S.overlay, paused: S.paused,
+        touchMode, touchRoll: touchState.roll, touchPitch: touchState.pitch, touchMore: touchState.more,
+        touchHeld: Array.from(touchKeys), touchShown: $('touchControls').classList.contains('show')
       };
     },
     keyDown(code, key, opts) { handleKeyDown(debugKeyEvent(code, key, opts)); if (engine) { renderStage(0); drawHud(); } },
@@ -5438,9 +5859,11 @@
       closeOverlay(); $('death').classList.remove('open');
       S.comm = makeCommander(name || 'JAMESON'); S.titlePhase = 'press'; S.titlePhaseT = 0;
       S.location = 'title'; S.flight = null; S.panel = null; S.death = null; S.paused = false; S.held.clear();
+      clearTouchInput(); touchState.more = false;
       renderTitle(); titlePress(); return true;
     },
     titleN, titlePress, titleY, loadCommanderByName, launch, openScreen, closePanel,
+    setTouchMode: (on, remember) => setTouchMode(on, remember), refreshTouchMode,
     arriveAt, tryHyperspace, doHyperspaceNow, galacticJump, setView, handleFunction,
     spawnPirates: apiSpawnPirates, teleportApproach: apiTeleportApproach,
     dockNow() { if (S.flight) { dockSuccess(); return true; } return false; },
@@ -5472,6 +5895,6 @@
 })();
 
 </script>
-<!-- elite-game built from src; source-hash 2679723a734cce05 -->
+<!-- elite-game built from src; source-hash 1d660d33fc6b297c -->
 </body>
 </html>
