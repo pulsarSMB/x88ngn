@@ -131,6 +131,15 @@
   }
   .touch-controls.tilt-mode .t-stick__hint { color: rgba(255,214,142,.88); }
   .touch-controls.both-mode .t-stick__hint { font-size: 7.5px; letter-spacing: .06em; white-space: nowrap; }
+  .t-center {
+    display: none; position: absolute; left: clamp(10px, 3vw, 28px);
+    bottom: calc(clamp(12px, 3vh, 28px) + clamp(104px, 21vmin, 150px) + 5px);
+    min-height: 27px; padding: 4px 10px; pointer-events: auto; touch-action: manipulation;
+    border: 1px solid rgba(255,192,97,.55); border-radius: 6px; background: rgba(30,20,8,.82);
+    color: var(--amber-hot); font: 700 8.5px var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .t-center:active, .t-center.is-down { background: rgba(90,60,20,.9); border-color: var(--amber); }
+  .touch-controls.tilt-mode .t-center { display: block; }
   .t-deck {
     position: absolute; right: clamp(8px, 2.5vw, 22px); bottom: clamp(10px, 2.6vh, 24px);
     width: clamp(172px, 43vw, 226px); display: flex; flex-direction: column; gap: 4px; pointer-events: none;
@@ -164,6 +173,7 @@
   }
   .touch-controls.paused .t-stick, .touch-controls.paused .t-deck { opacity: .2; }
   .touch-controls.paused .t-key, .touch-controls.paused .t-stick { pointer-events: none; }
+  .touch-controls.paused .t-center { opacity: .2; pointer-events: none; }
   .touch-controls.paused .t-resume { display: block; }
   .touch-flight #toast { bottom: auto; top: 28%; }
 
@@ -365,6 +375,12 @@
   .settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin: 0 0 14px; }
   .settings-actions .quick { min-height: 32px; padding: 6px 10px; }
   .settings-actions .quick.primary { border-color: rgba(255,192,97,.55); color: var(--amber-hot); }
+  .settings-tuning { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; margin: 0 0 12px; }
+  .tune-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .tune-row > .smallcaps { flex: 0 0 128px; }
+  .tune-buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+  .settings-tuning .quick { min-height: 30px; padding: 5px 9px; }
+  .settings-tuning .quick[aria-pressed="true"] { border-color: var(--amber); color: var(--amber-hot); background: rgba(46,30,11,.62); }
   .settings-hint { margin: 0; font-size: 10px; line-height: 1.65; color: #8fa6b0; }
 
   /* ── death ─────────────────────────────────────────────── */
@@ -424,6 +440,7 @@
   }
   @media (max-height: 560px) {
     body.touch-ui .t-stick { width: clamp(92px, 24vmin, 118px); bottom: 8px; }
+    body.touch-ui .t-center { bottom: calc(8px + clamp(92px, 24vmin, 118px) + 4px); }
     body.touch-ui .t-key { min-height: 31px; padding-top: 2px; padding-bottom: 2px; }
     body.touch-ui .t-key b { font-size: 8.5px; }
     body.touch-ui .t-key--fire b { font-size: 10px; }
@@ -458,6 +475,7 @@
     <span id="tStickKnob" class="t-stick__knob"></span>
     <span class="t-stick__hint">РУЛЬ</span>
   </div>
+  <button type="button" class="t-center" data-touch="center" aria-label="Сделать текущее положение телефона центром">ЦЕНТР</button>
   <div class="t-deck">
     <div id="tExtra" class="t-extra">
       <button type="button" class="t-key" data-touch="unarm"><b>СНЯТЬ ЦЕЛЬ</b><span>U</span></button>
@@ -3391,9 +3409,18 @@
   // Схема рулевого управления: экранный джойстик или наклон устройства
   // (акселерометр + гироскоп через DeviceMotionEvent).
   const CONTROL_KEY = 'elite_controls';
-  const TILT_ROLL_MAX = 0.42;   // ~24° до полного крена
-  const TILT_PITCH_MAX = 0.30;   // ~17° до полного тангажа
-  const TILT_DEAD = 0.045;       // ~2.6° мёртвая зона
+  const TILT_RESPONSE_KEY = 'elite_tilt_response';
+  const TILT_AXIS_KEY = 'elite_tilt_axis';
+  const TILT_DAMPING_KEY = 'elite_tilt_damping';
+  const TILT_DEAD = 0.035;       // ~2° мёртвая зона
+  const TILT_PROFILES = {
+    soft:   { label: 'ПЛАВНЫЙ',  roll: 0.42, pitch: 0.30 }, // ~24° / ~17°
+    normal: { label: 'ОБЫЧНЫЙ',  roll: 0.26, pitch: 0.18 }, // ~15° / ~10°
+    sharp:  { label: 'РЕЗКИЙ',   roll: 0.16, pitch: 0.11 }  // ~9°  / ~6°
+  };
+  let tiltResponse = 'normal';
+  let tiltAxis = 'both';
+  let tiltDamping = false;
   let controlScheme = 'joystick';
   let controlPref = null;
   let tiltPermissionBusy = false;
@@ -3753,8 +3780,11 @@
     const analog = flightAnalogInput();
     const rollIn = clamp((held.has('Period') ? 1 : 0) - (held.has('Comma') ? 1 : 0) + analog[0], -1, 1);
     const pitchIn = clamp((held.has('KeyX') ? 1 : 0) - (held.has('KeyS') ? 1 : 0) + analog[1], -1, 1);
-    F.rollVel += (rollIn * 1.45 - F.rollVel) * (1 - Math.exp(-dt * 6.5));
-    F.pitchVel += (pitchIn * 1.0 - F.pitchVel) * (1 - Math.exp(-dt * 6.5));
+    const damp = sensorsOn() && tiltDamping;
+    const rollK = damp && Math.abs(rollIn) < .02 ? 18 : 6.5;
+    const pitchK = damp && Math.abs(pitchIn) < .02 ? 18 : 6.5;
+    F.rollVel += (rollIn * 1.45 - F.rollVel) * (1 - Math.exp(-dt * rollK));
+    F.pitchVel += (pitchIn * 1.0 - F.pitchVel) * (1 - Math.exp(-dt * pitchK));
     rotateRoll(F.basis, F.rollVel * dt);
     rotatePitch(F.basis, F.pitchVel * dt);
     ortho(F.basis);
@@ -5028,6 +5058,30 @@
           sfx('load');
         }
         break;
+      case 'tilt-response':
+        if (sensorsOn() && TILT_PROFILES[arg]) {
+          tiltResponse = arg;
+          saveTiltTuning();
+          refreshSettingsUI();
+          toast('ОТКЛИК НАКЛОНА — ' + TILT_PROFILES[arg].label, 1800);
+        }
+        break;
+      case 'tilt-axis':
+        if (sensorsOn() && (arg === 'roll' || arg === 'both')) {
+          tiltAxis = arg;
+          saveTiltTuning();
+          refreshSettingsUI();
+          toast(arg === 'roll' ? 'ГИРОСКОП — ТОЛЬКО КРЕН' : 'ГИРОСКОП — КРЕН + ТАНГАЖ', 1800);
+        }
+        break;
+      case 'toggle-tilt-damping':
+        if (sensorsOn()) {
+          tiltDamping = !tiltDamping;
+          saveTiltTuning();
+          refreshSettingsUI();
+          toast('ГАСИТЬ ВРАЩЕНИЕ: ' + (tiltDamping ? 'ВКЛ' : 'ВЫКЛ'), 1800);
+        }
+        break;
       case 'buy': {
         if (arg === '1') buyQty(1); else if (arg === 'max') buyMax(); else if (arg === 'commit') buyCommit();
         break;
@@ -5328,6 +5382,23 @@
     controlPref = v;
     try { localStorage.setItem(CONTROL_KEY, v); } catch (e) {}
   }
+  function readTiltTuning() {
+    try {
+      const r = localStorage.getItem(TILT_RESPONSE_KEY);
+      if (TILT_PROFILES[r]) tiltResponse = r;
+      const a = localStorage.getItem(TILT_AXIS_KEY);
+      tiltAxis = a === 'roll' ? 'roll' : 'both';
+      tiltDamping = localStorage.getItem(TILT_DAMPING_KEY) === '1';
+    } catch (e) {}
+  }
+  function saveTiltTuning() {
+    try {
+      localStorage.setItem(TILT_RESPONSE_KEY, tiltResponse);
+      localStorage.setItem(TILT_AXIS_KEY, tiltAxis);
+      localStorage.setItem(TILT_DAMPING_KEY, tiltDamping ? '1' : '0');
+    } catch (e) {}
+  }
+  function tiltProfile() { return TILT_PROFILES[tiltResponse] || TILT_PROFILES.normal; }
   function sensorsOn() { return controlScheme === 'tilt' || controlScheme === 'both'; }
   function stickHint() {
     return controlScheme === 'tilt' ? 'НАКЛОН' : controlScheme === 'both' ? 'РУЛЬ+НАКЛОН' : 'РУЛЬ';
@@ -5336,11 +5407,14 @@
     return sensorsOn() && tiltState.hasSample &&
       ((now == null ? performance.now() : now) - tiltState.lastEventAt) < 700;
   }
+  function sensorVector() {
+    if (!tiltInputFresh()) return [0, 0];
+    return [tiltState.roll, tiltAxis === 'roll' ? 0 : tiltState.pitch];
+  }
   function flightAnalogInput() {
-    const live = tiltInputFresh();
-    const tr = live ? tiltState.roll : 0, tp = live ? tiltState.pitch : 0;
-    if (controlScheme === 'tilt') return [tr, tp];
-    if (controlScheme === 'both') return [clamp(touchState.roll + tr, -1, 1), clamp(touchState.pitch + tp, -1, 1)];
+    const sv = sensorVector();
+    if (controlScheme === 'tilt') return sv;
+    if (controlScheme === 'both') return [clamp(touchState.roll + sv[0], -1, 1), clamp(touchState.pitch + sv[1], -1, 1)];
     return [touchState.roll, touchState.pitch];
   }
   function screenAngleDeg() {
@@ -5353,7 +5427,7 @@
   function tiltToInput(a, max) {
     const aa = Math.abs(a);
     if (aa <= TILT_DEAD) return 0;
-    return Math.sign(a) * Math.pow(clamp((aa - TILT_DEAD) / (max - TILT_DEAD), 0, 1), 1.25);
+    return Math.sign(a) * clamp((aa - TILT_DEAD) / (max - TILT_DEAD), 0, 1);
   }
   function updateStickIndicator(roll, pitch) {
     const el = $('tStick'), knob = $('tStickKnob');
@@ -5367,12 +5441,9 @@
   }
   function syncStickIndicator() {
     if (!sensorsOn()) return;
-    const live = tiltInputFresh();
-    if (controlScheme === 'both') {
-      updateStickIndicator(touchState.roll + (live ? tiltState.roll : 0), touchState.pitch + (live ? tiltState.pitch : 0));
-    } else {
-      updateStickIndicator(live ? tiltState.roll : 0, live ? tiltState.pitch : 0);
-    }
+    const sv = sensorVector();
+    if (controlScheme === 'both') updateStickIndicator(touchState.roll + sv[0], touchState.pitch + sv[1]);
+    else updateStickIndicator(sv[0], sv[1]);
   }
   function recenterTilt() {
     if (!sensorsOn()) return;
@@ -5428,9 +5499,29 @@
       ? 'Держите экран перед собой как руль: наклон влево/вправо — крен, край к себе/от себя — нос вверх/вниз. ' +
         'Гироскоп даёт быстрый отклик, акселерометр держит положение.' +
         (both ? ' Руль и наклон складываются до полного отклонения.' : '') +
-        ' iPhone/iPad спросит разрешение; нужен HTTPS. После перезагрузки разрешение может понадобиться снова.'
+        ' «Только крен» оставляет тангаж джойстику и клавишам X/S; «гасить вращение» быстрее останавливает корабль в нейтрали. ' +
+        'iPhone/iPad спросит разрешение; нужен HTTPS. После перезагрузки разрешение может понадобиться снова.'
       : 'Слева на экране — аналоговый руль: влево/вправо крен, вверх/вниз тангаж. ' +
         'Работает на любом устройстве и не просит доступ к датчикам.';
+    const responseButtons = Object.keys(TILT_PROFILES).map((key) => {
+      const p = TILT_PROFILES[key];
+      return '<button type="button" class="quick" data-action="tilt-response:' + key + '" aria-pressed="' +
+        (tiltResponse === key ? 'true' : 'false') + '" title="Полный крен на ' +
+        Math.round(p.roll * 180 / Math.PI) + '°">' + p.label + '</button>';
+    }).join('');
+    const tuning = sensor
+      ? '<div class="settings-tuning">' +
+          '<div class="tune-row"><span class="smallcaps">ОТКЛИК НАКЛОНА</span><div class="tune-buttons">' + responseButtons + '</div></div>' +
+          '<div class="tune-row"><span class="smallcaps">ОСЬ ГИРОСКОПА</span><div class="tune-buttons">' +
+            '<button type="button" class="quick" data-action="tilt-axis:both" aria-pressed="' + (tiltAxis === 'both' ? 'true' : 'false') + '">КРЕН + ТАНГАЖ</button>' +
+            '<button type="button" class="quick" data-action="tilt-axis:roll" aria-pressed="' + (tiltAxis === 'roll' ? 'true' : 'false') + '">ТОЛЬКО КРЕН</button>' +
+          '</div></div>' +
+          '<div class="tune-row"><div class="tune-buttons">' +
+            '<button type="button" class="quick" data-action="toggle-tilt-damping" aria-pressed="' + (tiltDamping ? 'true' : 'false') + '">' +
+              'ГАСИТЬ ВРАЩЕНИЕ: ' + (tiltDamping ? 'ВКЛ' : 'ВЫКЛ') + '</button>' +
+          '</div></div>' +
+        '</div>'
+      : '';
     return '<button class="chip close" data-action="overlay-close">ESC ✕</button>' +
       '<div class="eyebrow">SETTINGS · FLIGHT CONTROLS</div><h2>Настройки</h2>' +
       '<p>Чем рулить кораблём в полёте. Док, карты, торговля и кнопки действий не меняются.</p>' +
@@ -5444,6 +5535,7 @@
       '</div>' +
       '<div id="settingsStatus" class="settings-status' + (info.cls ? ' ' + info.cls : '') + '">' + info.html + '</div>' +
       notice +
+      tuning +
       '<div class="settings-actions">' +
       (sensor ? '<button type="button" class="quick primary" data-action="tilt-center">ВЫРОВНЯТЬ СЕЙЧАС</button>' : '') +
       (touchMode ? '<button type="button" class="quick" data-action="toggle-touch">' +
@@ -5646,8 +5738,9 @@
     fp += wrapAngle(gPitch - fp) * k;
     tiltState.filterRoll = clamp(fr, -1.6, 1.6);
     tiltState.filterPitch = clamp(fp, -1.6, 1.6);
-    tiltState.roll = tiltToInput(tiltState.filterRoll, TILT_ROLL_MAX);
-    tiltState.pitch = tiltToInput(tiltState.filterPitch, TILT_PITCH_MAX);
+    const prof = tiltProfile();
+    tiltState.roll = tiltToInput(tiltState.filterRoll, prof.roll);
+    tiltState.pitch = tiltToInput(tiltState.filterPitch, prof.pitch);
     tiltState.hasSample = true;
     if (tiltWatchdog) { clearTimeout(tiltWatchdog); tiltWatchdog = 0; }
     syncStickIndicator();
@@ -5746,6 +5839,7 @@
     const F = S.flight;
     if (!F || S.location !== 'flight') return;
     switch (a) {
+      case 'center': recenterTilt(); say('ЦЕНТР НАКЛОНА ЗАПОМНЕН', 1.4); sfx('load'); break;
       case 'lock': cycleLock(F); break;
       case 'missile': fireMissile(F); break;
       case 'hyper': tryHyperspace(); break;
@@ -5854,11 +5948,20 @@
     const s1 = 'SPEED ' + pad2(F.speed) + '  ·  SHIELD ' + Math.round(F.shield * 100) + '%  ·  ENERGY ' + Math.round(F.energy * 100) + '%  ·  FUEL ' + fuelText() + ' LY';
     const s2 = 'LASER ' + (F.overheated ? 'OVERHEAT' : Math.round(F.laserTemp * 100) + '%') + '  ·  MISSILES ' + S.comm.missiles + '/' + S.comm.maxMissiles +
       '  ·  TARGET ' + tg.name.toUpperCase() + ' ' + tdist + ' LY' + (F.lock != null ? '  ·  LOCK' : '');
-    c.fillStyle = 'rgba(2,9,14,.68)'; c.fillRect(0, topY - 2, w, 38);
+    const showRates = sensorsOn();
+    const hh = showRates ? 52 : 38;
+    c.fillStyle = 'rgba(2,9,14,.68)'; c.fillRect(0, topY - 2, w, hh);
     hudText(c, s1, cx, topY + 12, small ? 8.8 : 10.2, HC.cyan, 'center', 600);
     hudText(c, s2, cx, topY + 27, small ? 8.2 : 9.2, HC.dim, 'center', 500);
+    if (showRates) {
+      const rp = Math.round(clamp(F.rollVel / 1.45, -1, 1) * 100);
+      const pp = Math.round(clamp(F.pitchVel, -1, 1) * 100);
+      const r = Math.abs(rp) < 2 ? '0%' : (rp > 0 ? '→ ' : '← ') + Math.abs(rp) + '%';
+      const p = Math.abs(pp) < 2 ? '0%' : (pp > 0 ? '↑ ' : '↓ ') + Math.abs(pp) + '%';
+      hudText(c, 'КРЕН ' + r + '   ·   ТАНГАЖ ' + p, cx, topY + 42, small ? 8.2 : 9.2, HC.amber, 'center', 600);
+    }
     const rr = small ? 31 : 39;
-    drawRadar(c, F, rr + 12, topY + 38 + rr, rr);
+    drawRadar(c, F, rr + 12, topY + hh + rr, rr);
   }
   function edgeGuardTop() {
     if (!touchMode) return 82;
@@ -5880,7 +5983,7 @@
       const fbr = $('flightBar') ? $('flightBar').getBoundingClientRect() : null;
       if (fbr && fbr.height > 0) topY = fbr.bottom + 10;
     }
-    const hudTop = touch ? topY + 3 : 70;
+    const hudTop = touch ? topY + (sensorsOn() ? 52 : 3) : 70;
     const hudBottom = touch ? h - 24 : h - 214;
     const retX = w * .5, retY = h * .46;
     // hit flash
@@ -6229,6 +6332,7 @@
     touchMode = resolveTouchMode();
     document.body.classList.toggle('touch-ui', touchMode);
     controlPref = readControlPref();
+    readTiltTuning();
     resizeHud();
     bindEvents();
     if (controlPref === 'tilt' || controlPref === 'both') {
@@ -6305,7 +6409,9 @@
         touchMode, touchRoll: touchState.roll, touchPitch: touchState.pitch, touchMore: touchState.more,
         touchHeld: Array.from(touchKeys), touchShown: $('touchControls').classList.contains('show'),
         controlScheme, controlPref, tiltSupported: tiltSupported(), tiltActive: tiltInputFresh(),
-        tiltRoll: tiltState.roll, tiltPitch: tiltState.pitch, tiltSamples: tiltState.samples,
+        tiltRoll: sensorVector()[0], tiltPitch: sensorVector()[1], tiltSamples: tiltState.samples,
+        tiltResponse, tiltAxis, tiltDamping, tiltProfileRoll: tiltProfile().roll,
+        rateRoll: F ? F.rollVel / 1.45 : 0, ratePitch: F ? F.pitchVel : 0,
         controlRoll: analog[0], controlPitch: analog[1],
         tiltHasSample: tiltState.hasSample, settingsOpen: S.overlay === 'settings',
         settingsNotice
@@ -6355,6 +6461,6 @@
 })();
 
 </script>
-<!-- elite-game built from src; source-hash df24f57d8f8ff7ed -->
+<!-- elite-game built from src; source-hash e335a731e4f2f06a -->
 </body>
 </html>

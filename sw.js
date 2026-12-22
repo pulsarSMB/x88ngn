@@ -1,6 +1,6 @@
 /* ELITE · Commander’s Edition — офлайн-оболочка.
    Меняй CACHE при выкладке новой версии. */
-const CACHE = 'elite-x88ngn-v5';
+const CACHE = 'elite-x88ngn-v6';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png',
