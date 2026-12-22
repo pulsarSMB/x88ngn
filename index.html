@@ -3430,7 +3430,7 @@
     needZero: true, base: null,
     filterRoll: 0, filterPitch: 0,
     roll: 0, pitch: 0,
-    hasSample: false, lastEventAt: 0, samples: 0, screenAngle: null
+    hasSample: false, lastEventAt: 0, samples: 0, screenAngle: null, flat: false
   };
 
   function say(text, seconds = 3.2) { S.message = { text, t: seconds }; }
@@ -5708,6 +5708,7 @@
       tiltState.base = [nr, nu, nn];
       tiltState.filterRoll = 0; tiltState.filterPitch = 0;
       tiltState.roll = 0; tiltState.pitch = 0;
+      tiltState.flat = Math.hypot(nr, nu) <= 0.3;
       tiltState.needZero = false;
       tiltState.hasSample = true;
       if (tiltWatchdog) { clearTimeout(tiltWatchdog); tiltWatchdog = 0; }
@@ -5734,7 +5735,10 @@
     const gRoll = s > 1e-5 ? ang * cz / s : 0;
     const gPitch = s > 1e-5 ? -ang * cx / s : 0;
     const k = 1 - Math.exp(-dt * 4);
-    if (Math.hypot(nr, nu) > 0.3) fr += wrapAngle(gRoll - fr) * k;
+    const inPlane = Math.hypot(nr, nu);
+    tiltState.flat = inPlane <= 0.3;
+    if (!tiltState.flat) fr += wrapAngle(gRoll - fr) * k;
+    else fr -= fr * (1 - Math.exp(-dt * 1.2)); // плашмя гравитация не видит крен — плавно центрируем гироскоп
     fp += wrapAngle(gPitch - fp) * k;
     tiltState.filterRoll = clamp(fr, -1.6, 1.6);
     tiltState.filterPitch = clamp(fp, -1.6, 1.6);
@@ -5958,7 +5962,8 @@
       const pp = Math.round(clamp(F.pitchVel, -1, 1) * 100);
       const r = Math.abs(rp) < 2 ? '0%' : (rp > 0 ? '→ ' : '← ') + Math.abs(rp) + '%';
       const p = Math.abs(pp) < 2 ? '0%' : (pp > 0 ? '↑ ' : '↓ ') + Math.abs(pp) + '%';
-      hudText(c, 'КРЕН ' + r + '   ·   ТАНГАЖ ' + p, cx, topY + 42, small ? 8.2 : 9.2, HC.amber, 'center', 600);
+      hudText(c, 'КРЕН ' + r + '   ·   ТАНГАЖ ' + p + (tiltState.flat ? '   ·   ЭКРАН ПЛАШМЯ' : ''),
+        cx, topY + 42, small ? 8.2 : 9.2, HC.amber, 'center', 600);
     }
     const rr = small ? 31 : 39;
     drawRadar(c, F, rr + 12, topY + hh + rr, rr);
@@ -6411,6 +6416,7 @@
         controlScheme, controlPref, tiltSupported: tiltSupported(), tiltActive: tiltInputFresh(),
         tiltRoll: sensorVector()[0], tiltPitch: sensorVector()[1], tiltSamples: tiltState.samples,
         tiltResponse, tiltAxis, tiltDamping, tiltProfileRoll: tiltProfile().roll,
+        tiltFlat: tiltState.flat,
         rateRoll: F ? F.rollVel / 1.45 : 0, ratePitch: F ? F.pitchVel : 0,
         controlRoll: analog[0], controlPitch: analog[1],
         tiltHasSample: tiltState.hasSample, settingsOpen: S.overlay === 'settings',
@@ -6461,6 +6467,6 @@
 })();
 
 </script>
-<!-- elite-game built from src; source-hash e335a731e4f2f06a -->
+<!-- elite-game built from src; source-hash 8b0cd5067c6d2ffb -->
 </body>
 </html>
